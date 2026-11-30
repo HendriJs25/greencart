@@ -20,6 +20,7 @@ if (import.meta.server) {
           <NuxtLink to="/account" class="text-sm text-green-600">
             マイアカウント
           </NuxtLink>
+          <CommonLogoutButton />
         </div>
       </div>
     </header>
