@@ -1,5 +1,6 @@
 const allowedRoutes = new Set([
     'POST auth/signin',
+    'POST auth/signout',
     'POST auth/signup',
     'POST auth/verify-account',
     'POST auth/forgot-password',
@@ -38,7 +39,7 @@ export default defineEventHandler((event) => {
         })
     }
 
-    if (path === 'admin/customers' || isCustomerById) {
+    if (path === 'auth/signout' || path === 'admin/customers' || isCustomerById) {
         setResponseHeader(event, 'Cache-Control', 'private, no-store')
     }
 

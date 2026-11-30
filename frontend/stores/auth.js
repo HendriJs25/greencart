@@ -6,6 +6,8 @@ export const useAuthStore = defineStore('auth', {
         user: null,
         csrfToken: null,
         loading: false,
+        signingOut: false,
+        authVersion: 0,
         error: null,
         validationErrors: []
     }),
@@ -110,6 +112,67 @@ export const useAuthStore = defineStore('auth', {
             }
         },
 
+        async logout() {
+            if (this.signingOut) return false
+
+            this.signingOut = true
+
+            try {
+                const csrfToken = this.csrfToken ||
+                    (import.meta.client
+                        ? sessionStorage.getItem('greencart_csrf')
+                        : null)
+
+                try {
+                    const result = await $fetch('/api/user/auth/signout', {
+                        method: 'POST',
+                        retry: 0,
+                        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {}
+                    })
+
+                    if (result?.status !== 'SUCCESS') {
+                        throw new Error('ログアウトの結果を確認できませんでした。')
+                    }
+                } catch (err) {
+                    const status = err?.response?.status ?? err?.statusCode
+                    if (status !== 401) throw err
+
+                    // A 401 can indicate either an expired session or a missing CSRF token.
+                    let sessionExpired = false
+
+                    try {
+                        await $fetch('/api/user/me', { retry: 0 })
+                    } catch (sessionError) {
+                        const sessionStatus = sessionError?.response?.status ?? sessionError?.statusCode
+                        if (sessionStatus !== 401) throw sessionError
+                        sessionExpired = true
+                    }
+
+                    if (!sessionExpired) {
+                        throw new Error('ログアウトに必要な情報がありません。再ログインしてからお試しください。')
+                    }
+                }
+
+                this.authVersion++
+                this.user = null
+                this.csrfToken = null
+                this.error = null
+                this.validationErrors = []
+
+                if (import.meta.client) {
+                    try {
+                        sessionStorage.removeItem('greencart_csrf')
+                    } catch {
+                        // An unavailable browser storage must not undo a completed signout.
+                    }
+                }
+
+                return true
+            } finally {
+                this.signingOut = false
+            }
+        },
+
         async signup({ name, email, password, password_confirmation }) {
             const result = await $fetch('/api/user/auth/signup', {
                 method: 'POST',
@@ -142,6 +205,7 @@ export const useAuthStore = defineStore('auth', {
         },
 
         async checkAuth() {
+            const version = this.authVersion
             const fetcher = import.meta.server
                 ? useRequestFetch()
                 : $fetch
@@ -153,6 +217,10 @@ export const useAuthStore = defineStore('auth', {
                     throw new Error('Respons sesi tidak valid')
                 }
 
+                if (version !== this.authVersion) {
+                    return Boolean(this.user)
+                }
+
                 this.user = result.data
                 return true
             } catch (err) {
@@ -160,8 +228,10 @@ export const useAuthStore = defineStore('auth', {
                     err.statusCode === 401 ||
                     err.status === 401
                 ) {
-                    this.user = null
-                    return false
+                    if (version === this.authVersion) {
+                        this.user = null
+                    }
+                    return Boolean(this.user)
                 }
 
                 throw err

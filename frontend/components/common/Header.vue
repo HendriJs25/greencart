@@ -110,6 +110,9 @@
               <li class="nav-item w-full lg:w-auto">
                 <NuxtLink v-if="authStore.isAuthenticated" to="/account" class="nav-link">マイアカウント</NuxtLink>
               </li>
+              <li v-if="authStore.isAuthenticated" class="nav-item w-full lg:w-auto">
+                <CommonLogoutButton button-class="nav-link inline-flex items-center gap-2" />
+              </li>
             </ul>
           </div>
         </div>
@@ -122,6 +125,7 @@
       <NuxtLink to="/" @click="showMobileMenu = false">ホーム</NuxtLink>
       <NuxtLink to="/shop" @click="showMobileMenu = false">商品一覧</NuxtLink>
       <NuxtLink :to="authStore.isAuthenticated ? '/account' : '/auth/signin'" @click="showMobileMenu = false">マイアカウント</NuxtLink>
+      <CommonLogoutButton v-if="authStore.isAuthenticated" />
     </nav>
   </div>
   <!-- Login Modal -->
