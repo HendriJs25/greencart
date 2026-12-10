@@ -19,7 +19,7 @@ export default defineEventHandler((event) => {
 
     const method = event.node.req.method?.toUpperCase() || 'GET'
 
-    const isCustomerById = (method === 'GET' || method === 'DELETE') &&
+    const isCustomerById = ['GET', 'PATCH', 'DELETE'].includes(method) &&
         /^admin\/customers\/[1-9]\d{0,18}$/.test(path)
 
     if (!allowedRoutes.has(`${method} ${path}`) && !isCustomerById) {

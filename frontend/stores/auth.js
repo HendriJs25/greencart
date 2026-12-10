@@ -335,6 +335,30 @@ export const useAuthStore = defineStore('auth', {
             return result
         },
 
+        async updateCustomer(id, payload) {
+            const csrfToken = this.csrfToken ||
+                (import.meta.client
+                    ? sessionStorage.getItem('greencart_csrf')
+                    : null)
+
+            if (!csrfToken) {
+                throw createError({ statusCode: 401 })
+            }
+
+            const result = await $fetch(`/api/user/admin/customers/${id}`, {
+                method: 'PATCH',
+                retry: 0,
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: payload
+            })
+
+            if (result?.status !== 'SUCCESS') {
+                throw new Error('Invalid customer update response')
+            }
+
+            return result
+        },
+
         async deleteCustomer(id) {
             const csrfToken = this.csrfToken ||
                 (import.meta.client
