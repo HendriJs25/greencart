@@ -1,11 +1,12 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 
 definePageMeta({
   layout: 'dashboard',
   middleware: 'auth',
   adminOnly: true,
+  key: route => route.path,
   validate: route => typeof route.params.id === 'string' && /^[1-9]\d{0,18}$/.test(route.params.id)
 })
 
@@ -21,6 +22,7 @@ const listLocation = computed(() => ({
 const { data: customer, status, error, refresh, clear } = await useFetch(
   () => `/api/user/admin/customers/${route.params.id}`,
   {
+    key: `admin-customer-detail-${route.params.id}`,
     lazy: true,
     transform(response) {
       const detail = response?.data
@@ -34,6 +36,16 @@ const { data: customer, status, error, refresh, clear } = await useFetch(
     }
   }
 )
+
+const updateNotice = useState('admin-customer-update-notice', () => null)
+const updateMessage = ref('')
+
+onMounted(() => {
+  if (updateNotice.value?.id === String(route.params.id)) {
+    updateMessage.value = updateNotice.value.message
+    updateNotice.value = null
+  }
+})
 
 const errorCode = computed(() => error.value?.statusCode)
 
@@ -185,6 +197,10 @@ async function handleDelete() {
       <span aria-current="page">顧客詳細</span>
     </nav>
 
+    <p v-if="updateMessage" class="mb-4 rounded-lg bg-green-50 p-4 text-green-800" role="status">
+      {{ updateMessage }}
+    </p>
+
     <div class="card card-lg">
       <div class="p-4 md:p-6">
         <p v-if="status === 'idle' || status === 'pending'" role="status">
@@ -238,6 +254,15 @@ async function handleDelete() {
         <div class="flex flex-wrap items-center gap-2">
           <NuxtLink :to="listLocation" class="btn btn-sm border-gray-300 text-gray-700">
             一覧に戻る
+          </NuxtLink>
+
+          <NuxtLink
+            v-if="status === 'success' && customer && !deleting"
+            :to="{ path: `/dashboard/customers/edit/${route.params.id}`, query: route.query }"
+            class="btn btn-sm inline-flex items-center gap-2 bg-green-600 border-green-600 text-white hover:bg-green-700"
+          >
+            <Icon name="tabler:edit" size="16" aria-hidden="true" />
+            顧客情報を編集
           </NuxtLink>
 
           <button
